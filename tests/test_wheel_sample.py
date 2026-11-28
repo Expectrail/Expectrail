@@ -2,7 +2,10 @@
 import contextlib
 import io
 import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -57,6 +60,26 @@ class RecordedSampleProfileTest(unittest.TestCase):
             with self.assertRaises(recorded.MissingRecordedAnswer):
                 visual.client.segment(png, 'player')
         self.assertEqual(visual.client.not_recorded, 1)
+
+    def test_missing_patch_reports_setup_failure_in_both_sample_profiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            empty_bin = Path(tmp) / 'bin'
+            empty_bin.mkdir()
+            jobs_root = Path(tmp) / 'store'
+            for profile in ('0', '1'):
+                with self.subTest(profile=profile):
+                    done = subprocess.run(
+                        [sys.executable, '-m', 'expectrail.cli', '--jobs-root', str(jobs_root), 'sample', '--json'],
+                        cwd=Path(__file__).resolve().parents[1],
+                        env={**os.environ, 'PATH': str(empty_bin), cli.SAMPLE_RECORDINGS_ENV: profile,
+                             'MODEL_API_KEY': ''},
+                        capture_output=True, text=True, timeout=30,
+                    )
+                    self.assertEqual(done.returncode, cli.EXIT_USAGE, done.stderr)
+                    self.assertEqual(done.stdout, '')
+                    self.assertIn('the patch program is not installed', done.stderr)
+                    self.assertNotIn('Traceback', done.stderr)
+                    self.assertEqual(list((jobs_root / 'jobs').glob('*')), [])
 
     def test_invalid_recordings_do_not_start_a_run(self):
         from expectrail.orchestrator import sample

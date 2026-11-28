@@ -231,8 +231,8 @@ def main(argv: list[str] | None = None) -> int:
             return EXIT_USAGE
         except Exception as exc:
             from expectrail import doctor
-            from expectrail.orchestrator import cli
-            if not isinstance(exc, (doctor._Usage, cli.UsageError)):
+            from expectrail.orchestrator import cli, sample
+            if not isinstance(exc, (doctor._Usage, cli.UsageError, sample.SampleError)):
                 raise
             print('expectrail: ' + str(exc) + '\nNothing was run.', file=sys.stderr)
             return EXIT_USAGE
