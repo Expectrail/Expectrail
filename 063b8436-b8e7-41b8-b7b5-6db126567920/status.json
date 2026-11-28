@@ -1,0 +1,44 @@
+{
+ "asExpected": true,
+ "decision": "accept",
+ "diagnostics": [],
+ "expectrailCommit": "dfe80e551765ae988f31b4bbaab40cd2b87e20f1",
+ "findings": "findings.json",
+ "finishedAt": "2026-11-28T17:32:32Z",
+ "format": "expectrail.run-it-result/v1",
+ "phase": "completed",
+ "receipt": {
+  "signed": false,
+  "why": "not signed yet (#255)"
+ },
+ "requestId": "063b8436-b8e7-41b8-b7b5-6db126567920",
+ "sample": {
+  "expected": "accept",
+  "id": "fall-through-repair",
+  "title": "The change that repairs it"
+ },
+ "startedAt": "2026-11-28T17:31:38Z",
+ "viewer": "viewer/index.html",
+ "vision": {
+  "answered": 134,
+  "asked": 135,
+  "model": "sam-3.1",
+  "notRecorded": 1,
+  "recorded": true,
+  "recordedAt": "2026-11-13",
+  "rendering": {
+   "recording": null,
+   "status": "unknown",
+   "thisRun": [
+    {
+     "device": "Mesa - llvmpipe (LLVM 20.1.2, 256 bits)",
+     "name": "godot",
+     "renderer": "opengl3",
+     "version": "4.7.2.stable.official.ed1daf0bf"
+    }
+   ]
+  },
+  "run": "43509232715",
+  "why": "the recording does not hold this frame and question (not-recorded)"
+ }
+}
