@@ -205,6 +205,34 @@ class DoctorTest(Machine):
                 self.assertEqual(checks["opengl"]["status"], "skipped")
                 self.assertNotIn(SECRET, out)
 
+    def test_broken_cached_engine_names_a_fresh_tools_directory(self):
+        from harness.run import cached_godot_path
+
+        del os.environ["EXPECTRAIL_GODOT"]
+        os.environ.pop("GITHUB_OUTPUT", None)
+        cached = cached_godot_path()
+        cached.parent.mkdir(parents=True)
+        for version, code in (("4.6.1.stable", 0), ("4.7.2.stable", 7)):
+            cached.write_text(f"#!/bin/sh\necho {version}\nexit {code}\n", encoding="utf-8")
+            cached.chmod(0o755)
+            for fetch in (False, True):
+                with self.subTest(version=version, code=code, fetch=fetch):
+                    check, selected = doctor.godot(fetch=fetch)
+                    self.assertEqual(check.status, "missing")
+                    self.assertIsNone(selected)
+                    self.assertIn(str(cached), check.found)
+                    self.assertIn("EXPECTRAIL_TOOLS", check.fix)
+                    self.assertNotIn("unset EXPECTRAIL_GODOT", check.fix)
+
+        # Preinstall the fixture in the suggested directory so recovery works offline.
+        with mock.patch.dict(os.environ, EXPECTRAIL_TOOLS=str(self.tmp / "fresh tools")):
+            replacement = cached_godot_path()
+            shutil.copytree(self.engine.parent, replacement.parent)
+            (replacement.parent / self.engine.name).rename(replacement)
+            check, selected = doctor.godot()
+            self.assertEqual(check.status, "ok", check.found)
+            self.assertEqual(selected, replacement)
+
     def test_relative_engine_file_in_the_current_directory(self):
         selected = self.engine.rename(self.engine.with_name("selected engine"))
         with contextlib.chdir(selected.parent), mock.patch.dict(os.environ, EXPECTRAIL_GODOT="./selected engine"):

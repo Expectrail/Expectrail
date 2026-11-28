@@ -131,8 +131,10 @@ def godot(fetch: bool = True) -> tuple[Check, Path | None]:
         said = [line for line in str(getattr(exc, "stderr", "") or "").splitlines() if line.startswith("get_godot: ")]
         return _missing("godot", what, f"Godot could not be found or downloaded ({type(exc).__name__})"
                         + (f": {_clip(said[-1][len('get_godot: '):], 240)}" if said else ""), refetch, run=True), None
-    run_fix = ("unset EXPECTRAIL_GODOT so the pinned engine is fetched, or point it at a Godot "
-               + pinned() + " binary this machine can run")
+    cache_fix = ("unset EXPECTRAIL_GODOT" if os.environ.get("EXPECTRAIL_GODOT")
+                 else "set EXPECTRAIL_TOOLS to a new writable directory")
+    run_fix = (f"{cache_fix} and run `expectrail doctor` to get the pinned engine, "
+               f"or set EXPECTRAIL_GODOT to a Godot {pinned()} binary this machine can run")
     try:
         result = subprocess.run([str(path), "--version"], capture_output=True, text=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as exc:
@@ -146,8 +148,7 @@ def godot(fetch: bool = True) -> tuple[Check, Path | None]:
     version = said.splitlines()[-1] if said else ""
     if not (version == want or version.startswith(want + ".")):
         return _missing("godot", what, f"the Godot at {path} says it is {_clip(version, 60) or 'nothing'}, not {pinned()}",
-                        "unset EXPECTRAIL_GODOT so the pinned engine is fetched, or point it at Godot " + pinned()
-                        + ": recorded results are for that version", run=True), None
+                        f"{run_fix} (recorded results are for that version)", run=True), None
     check = _ok("godot", what, f"Godot {version} at {path}", run=True)
     check.environment = {"name": "godot", "version": version}
     return check, path
