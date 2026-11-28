@@ -228,6 +228,16 @@ def browser_rehearsal():
                   'concurrent chooser prevention, manual-edit preservation and field errors passed. '
                   'Recent folders reopened on both sides, with stale entries and late replies checked. '
                   '6 empty-body chooser requests, 0 jobs, 0 page errors, no overflow at 390 px.')
+            unconfigured = test_app_projects.configured_project(fixture.root / 'first-pick-needs-setup')
+            (unconfigured / 'expectrail.project.json').unlink()
+            native.return_value = str(unconfigured)
+            for side, other in [('before', 'after'), ('after', 'before')]:
+                page.reload()
+                page.locator(f'#choose-{side}').click()
+                expect(page.locator(f'#{side}-problem')).to_contain_text('Check folders')
+                expect(page.locator(f'#{side}')).to_have_value(str(unconfigured))
+                expect(page.locator(f'#{other}')).to_have_value('')
+            fixture.assertEqual(fixture.server.app.history()['jobs'], [])
             rehearse_pending_recent_choice(page, fixture, native, another)
             rehearse_before_suggestion(browser, fixture, native)
             rehearse_previous_commit(browser, fixture)
@@ -671,7 +681,8 @@ def rehearse_folder_drop(browser, fixture, native):
                 'type': event, 'x': box['x'] + box['width'] / 2, 'y': box['y'] + box['height'] / 2,
                 'data': data})
 
-    with page.expect_response(lambda r: r.url.endswith('/api/projects/check') and 'before' in r.request.post_data_json):
+    pair = {'before': str(before), 'after': str(after)}
+    with page.expect_response(lambda r: r.url.endswith('/api/projects/check') and r.request.post_data_json == pair):
         for side, folder in [('before', before), ('after', after)]:
             native.return_value = str(folder)
             field = page.locator('#' + side)
@@ -688,12 +699,12 @@ def rehearse_folder_drop(browser, fixture, native):
         expect(page.locator('#after-feedback')).to_contain_text('Drop one project folder')
         expect(page.locator('#after')).to_have_value(str(after))
     drop(page.locator('#run-heading'), after)
-    fixture.assertEqual(posts, [('choose', {}), ('choose', {}),
-                                ('check', {'before': str(before), 'after': str(after)}), ('choose', {})])
+    fixture.assertEqual(posts, [('choose', {}), ('check', {'before': str(before)}),
+                                ('choose', {}), ('check', pair), ('choose', {})])
     fixture.assertEqual(fixture.server.app.history()['jobs'], [])
     fixture.assertEqual(len(page.context.pages), 1)
     print('Folder drops: confirmed both paths through the desktop chooser stand-in, preserved a cancelled '
-          'choice, and ignored invalid or untargeted drops. Three empty-body chooser requests, one check of the confirmed pair, one tab, zero jobs.')
+          'choice, and ignored invalid or untargeted drops. Three empty-body chooser requests, one single-folder check, one pair check, one tab, zero jobs.')
     page.close()
 
 

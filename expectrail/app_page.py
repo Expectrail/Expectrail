@@ -490,7 +490,7 @@ for(const side of Object.keys(sideNames)) {
       input.value=folder;
       input.dispatchEvent(new Event('input',{bubbles:true}));
       feedback.textContent=sideNames[side]+' folder selected.';
-      if(side==='after') checkFolder(false);
+      checkFolder(true);
     } catch(error) {
       if(!edited) feedback.textContent=error.message+' You can also paste the full path here.';
     } finally {
