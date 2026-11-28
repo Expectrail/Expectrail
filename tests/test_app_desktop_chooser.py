@@ -228,6 +228,7 @@ def browser_rehearsal():
                   'concurrent chooser prevention, manual-edit preservation and field errors passed. '
                   'Recent folders reopened on both sides, with stale entries and late replies checked. '
                   '6 empty-body chooser requests, 0 jobs, 0 page errors, no overflow at 390 px.')
+            rehearse_pending_recent_choice(page, fixture, native, another)
             rehearse_before_suggestion(browser, fixture, native)
             rehearse_previous_commit(browser, fixture)
             rehearse_folder_drop(browser, fixture, native)
@@ -236,6 +237,38 @@ def browser_rehearsal():
     finally:
         release.set()
         fixture.doCleanups()
+
+
+def rehearse_pending_recent_choice(page, fixture, native, moved):
+    from playwright.sync_api import expect
+
+    check_projects = fixture.server.app.check_projects
+    for side, replacement, message in (
+        ('before', None, 'Folder choice cancelled.'),
+        ('after', str(fixture.root), 'Choose the folder containing it.'),
+    ):
+        page.reload()
+        native.return_value = replacement
+        release = threading.Event()
+        selected = {side: str(moved)}
+
+        def hold_check(body):
+            result = check_projects(body)
+            if body == selected and not release.wait(15):
+                raise RuntimeError('Timed out waiting for the replacement chooser to close')
+            return result
+
+        with mock.patch.object(fixture.server.app, 'check_projects', side_effect=hold_check):
+            try:
+                with page.expect_request(lambda r: r.url.endswith('/api/projects/check') and r.post_data_json == selected):
+                    page.locator('#recent-' + side).select_option(str(moved))
+                page.locator('#choose-' + side).click()
+                expect(page.locator('#' + side + '-action')).to_contain_text(message)
+            finally:
+                release.set()
+            expect(page.locator('#' + side + '-problem')).to_contain_text('Choose the folder containing')
+        expect(page.locator('#' + side + '-action')).to_contain_text(message)
+        expect(page.locator('#' + side)).to_have_value(str(moved))
 
 
 def rehearse_before_suggestion(browser, fixture, native):

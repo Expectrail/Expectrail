@@ -309,6 +309,13 @@ let pendingFolderCheck=null;
 let sameCopyPair=null;
 const checkingFolder='Checking the selected folder…';
 const singleFolderProblems={before:'',after:''};
+function setFolderCheckAction(side, message) {
+  const action=el(side+'-action');
+  // Opening a chooser changes its action message even if the selected path stays the same.
+  if(!action.textContent || action.textContent===checkingFolder || action.textContent===sideNames[side]+' folder selected.') {
+    action.textContent=message;
+  }
+}
 function hasFolderPair() {
   return Boolean(el('before').value.trim() && el('after').value.trim());
 }
@@ -338,13 +345,10 @@ function checkFolderPair(delay) {
       const pair=await api('/api/projects/check',{before,after});
       if(revision!==folderRevision) return;
       for(const side of Object.keys(sideNames)) {
-        const action=el(side+'-action'), selected=sideNames[side]+' folder selected.';
         const problem=pair[side].problem || '';
         singleFolderProblems[side]=pair[side].layoutMismatch ? '' : problem;
         el(side+'-problem').textContent=problem;
-        if(!action.textContent || action.textContent===checkingFolder || action.textContent===selected) {
-          action.textContent=problem ? '' : selected;
-        }
+        setFolderCheckAction(side,problem ? '' : sideNames[side]+' folder selected.');
       }
       const sameCopy=pair.before.folder && pair.before.folder===pair.after.folder;
       notice.textContent='';
@@ -432,14 +436,14 @@ for(const side of Object.keys(sideNames)) {
     const revision=folderRevision;
     const offerBefore=side==='after' && !el('before').value.trim();
     if(!showFeedback && (!offerBefore || !folder.trim())) return;
-    if(showFeedback) feedback.textContent=checkingFolder;
+    if(showFeedback) setFolderCheckAction(side,checkingFolder);
     try {
       const checked=await api('/api/projects/check',{[side]:folder});
       if(current!==selection || input.value!==folder || hasFolderPair()) return;
       if(showFeedback) {
         singleFolderProblems[side]=checked[side].problem || '';
         el(side+'-problem').textContent=singleFolderProblems[side];
-        feedback.textContent=checked[side].problem ? '' : sideNames[side]+' folder selected.';
+        setFolderCheckAction(side,checked[side].problem ? '' : sideNames[side]+' folder selected.');
       }
       const suggestion=checked.beforeSuggestion;
       if(!offerBefore || revision!==folderRevision || el('before').value.trim()) return;
@@ -450,7 +454,7 @@ for(const side of Object.keys(sideNames)) {
         el('before-suggestion').hidden=false;
       } else if(checked.hasGitCheckout) el('previous-option').hidden=false;
     } catch(error) {
-      if(showFeedback && current===selection && !hasFolderPair()) feedback.textContent=error.message;
+      if(showFeedback && current===selection && !hasFolderPair()) setFolderCheckAction(side,error.message);
     }
   }
   if(side==='after') {
@@ -468,7 +472,6 @@ for(const side of Object.keys(sideNames)) {
   };
   choose.onclick=async()=>{
     if(busy || job) return;
-    selection++;
     controls(true);
     el('before').disabled=el('after').disabled=false;
     feedback.textContent='Choose a project folder in the desktop dialog.';
