@@ -10,9 +10,13 @@ In the [public outside-game rehearsal](https://github.com/Expectrail/Expectrail/
 
 The new HTTP test uses the public replay fixture, with a falling player in both versions. It checks the reject decision and zero recording lookups, then verifies the explanation before and after reopening the job. The formatter cases cover skipped routes, an absent Before, missing answers, partial vision verdicts and an attempted recording lookup. The existing accepted-repair test now checks partial coverage when Before fails on the engine and retains the original full-coverage assertion for a clean comparison on both sides.
 
-Focused Python execution and full Linux discovery on this change are pending.
+The independent Linux run reproduced the incorrect attribution on `5a8f4dba` and passed all eight focused tests on the corrected tree. After the historic fetch, `python3 -m unittest discover -s tests -t .` exited 0 with 6,127 tests and 57 skips in 952.425 seconds. The [verified tree](https://github.com/Expectrail/Expectrail/issues/370#issuecomment-7230409037) was published as [`cd22e36d`](https://github.com/Expectrail/Expectrail/commit/cd22e36d2c3abc6bbe7e1f2e03de9ca3001e5539).
 
 Guard: test change intended (#370)
+
+## Not done
+
+This rehearsal did not measure live model accuracy or unaided use on a developer’s game.
 
 ## Files
 
