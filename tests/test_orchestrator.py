@@ -1479,7 +1479,9 @@ class LostWorkerTest(Case):
             job = self.job()
             proc = self.marked(job)
             status = self.store.lose(job, "the worker stopped before the job finished", stage="queued")
-            wait_for(lambda: proc.poll() is not None, what="the marked process stopping by number")
+            cleanup_reason = status["reasons"][-1]
+            wait_for(lambda: proc.poll() is not None,
+                     what=f"the marked process stopping by number (cleanup reported {cleanup_reason!r})")
             self.assertEqual(status["reasons"][-1],
                              "stopped 1 process(es) it had started; by process number: this system has no process handles")
             return
