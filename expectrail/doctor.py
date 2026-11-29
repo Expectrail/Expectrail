@@ -99,12 +99,18 @@ def _where_godot_would_be() -> Path:
     return cached_godot_path()
 
 
+def _install_tools(*names: str, package: str | None = None) -> str:
+    if sys.platform == "darwin":
+        return f"make {' and '.join(names)} available on PATH by adding /usr/bin or installing the missing tools"
+    return f"{APT} {package or ' '.join(names)}"
+
+
 def godot(fetch: bool = True) -> tuple[Check, Path | None]:
     """The engine as a replay finds it, and that it is the pinned version. ``fetch=False`` only
     looks: an engine that is not here yet is then missing."""
     what = f"Godot {pinned()}"
     lacking = [name for name in ("curl", "unzip") if shutil.which(name) is None]
-    refetch = ((f"{APT} {' '.join(lacking)}, then" if lacking else
+    refetch = ((f"{_install_tools(*lacking)}, then" if lacking else
                 "allow a download from github.com (a proxy or a firewall may be stopping it), then")
                + " run `expectrail doctor` again; or set EXPECTRAIL_GODOT to a Godot " + pinned() + " binary")
     try:
@@ -317,7 +323,7 @@ def program(name: str, why: str, *, required: bool, package: str | None = None) 
     path = shutil.which(name)
     if path:
         return _ok(name, what, f"{name} at {path}", required=required)
-    return _missing(name, what, f"{name} is not installed", f"{APT} {package or name}", required=required)
+    return _missing(name, what, f"{name} is not installed", _install_tools(name, package=package), required=required)
 
 
 def vision_key(env: dict | None = None) -> Check:

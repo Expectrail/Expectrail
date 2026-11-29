@@ -278,6 +278,31 @@ class DoctorTest(Machine):
                     self.assertIn(doctor.pinned(), check.fix)
                     self.assertNotIn("allow a download", check.fix)
 
+    def test_missing_macos_tools_have_macos_recovery_advice(self):
+        del os.environ["EXPECTRAIL_GODOT"]
+        self.programs -= {"patch", "curl", "unzip"}
+        with mock.patch.object(doctor.sys, "platform", "darwin"), \
+                mock.patch.object(doctor, "macos_display_problem", return_value=None), \
+                mock.patch("harness.run.find_godot", side_effect=FileNotFoundError):
+            code, out, err = self.run_doctor("--json")
+
+        self.assertEqual((code, err), (3, ""))
+        report = json.loads(out)
+        self.assertEqual(doctor.problems(report), [])
+        checks = {check["id"]: check for check in report["checks"]}
+        for name, commands, required in (("godot", ("curl", "unzip"), True),
+                                         ("patch", ("patch",), True),
+                                         ("curl", ("curl",), False),
+                                         ("unzip", ("unzip",), False)):
+            with self.subTest(check=name):
+                check = checks[name]
+                self.assertEqual((check["status"], check["required"]), ("missing", required))
+                for command in commands:
+                    self.assertIn(command, check["fix"])
+                self.assertIn("/usr/bin", check["fix"])
+                self.assertIn("PATH", check["fix"])
+                self.assertNotIn("apt-get", check["fix"])
+
     def test_an_engine_that_is_not_there(self):
         del os.environ["EXPECTRAIL_GODOT"]
         with mock.patch("harness.run.find_godot", return_value=self.tmp / "nowhere" / "godot"):
