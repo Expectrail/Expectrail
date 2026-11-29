@@ -69,7 +69,15 @@ The app serves its own page without downloading scripts, styles or fonts.
 
    **Older projects without a config** uses folder paths for Before and After, with explicit
    game, route and check paths relative to each folder.
-4. Select **Verify**. The app and `expectrail verify --project AFTER --base BEFORE` prepare
+4. If the fields say **Before and After are the same copy**, both paths point to one folder.
+   Choosing a folder on one side and its `project.godot` file on the other also counts as the
+   same copy. To compare two versions, select **Choose Before folder** and pick the earlier
+   copy. To run a baseline on the same copy, keep both paths and select **Verify** when the
+   message offers a baseline. If you clicked **Verify** before the same-copy warning appeared,
+   the app waits for your choice before starting a job.
+
+   With two different folders ready, select **Verify**. The app and
+   `expectrail verify --project AFTER --base BEFORE` prepare
    the same kind of request and use the same worker. The job snapshots both games and the
    selected policy bytes outside your source folders. The page shows phases; **Cancel** asks
    the orchestrator to stop the job and its processes. [Offline parity tests](../tests/test_app_projects.py).
