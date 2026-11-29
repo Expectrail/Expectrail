@@ -238,6 +238,7 @@ def browser_rehearsal():
                 expect(page.locator(f'#{side}')).to_have_value(str(unconfigured))
                 expect(page.locator(f'#{other}')).to_have_value('')
             fixture.assertEqual(fixture.server.app.history()['jobs'], [])
+            rehearse_folder_check_recovery(page, fixture, native, before)
             rehearse_pending_recent_choice(page, fixture, native, another)
             rehearse_before_suggestion(browser, fixture, native)
             rehearse_previous_commit(browser, fixture)
@@ -247,6 +248,27 @@ def browser_rehearsal():
     finally:
         release.set()
         fixture.doCleanups()
+
+
+def rehearse_folder_check_recovery(page, fixture, native, folder):
+    from playwright.sync_api import expect
+
+    message = 'The selected folder check was interrupted.'
+    native.return_value = str(folder)
+    for side, partner in [('before', 'after'), ('after', 'before')]:
+        page.reload()
+        page.route('**/api/projects/check',
+                   lambda route: route.fulfill(status=503, json={'detail': message}), times=1)
+        page.locator(f'#choose-{side}').click()
+        feedback = page.locator(f'#{side}-feedback')
+        expect(feedback).to_contain_text(message)
+
+        page.locator(f'#{partner}').fill(str(folder))
+        expect(page.locator('#folder-pair-feedback')).to_contain_text('the same copy')
+        expect(feedback).not_to_contain_text(message)
+        expect(feedback).to_contain_text(f'{side.title()} folder selected.')
+        expect(page.locator(f'#{side}')).to_have_value(str(folder))
+    fixture.assertEqual(fixture.server.app.history()['jobs'], [])
 
 
 def rehearse_pending_recent_choice(page, fixture, native, moved):

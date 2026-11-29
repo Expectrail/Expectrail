@@ -454,7 +454,11 @@ for(const side of Object.keys(sideNames)) {
         el('before-suggestion').hidden=false;
       } else if(checked.hasGitCheckout) el('previous-option').hidden=false;
     } catch(error) {
-      if(showFeedback && current===selection && !hasFolderPair()) setFolderCheckAction(side,error.message);
+      if(showFeedback && current===selection && !hasFolderPair()) {
+        singleFolderProblems[side]=error.message;
+        el(side+'-problem').textContent=error.message;
+        setFolderCheckAction(side,'');
+      }
     }
   }
   if(side==='after') {
