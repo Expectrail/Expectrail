@@ -47,6 +47,8 @@ def judged_by(doc, record):
                       if seen and seen['engine'] != 'not-applicable'}
     if doc['phase'] != 'completed':
         words = 'No completed judgement is recorded.'
+    elif record is None and doc.get('output'):
+        words = 'The saved findings are unavailable, so the app cannot tell which observers judged the public checks.'
     elif record is not None and not outcomes:
         words = 'This run has no results from approved public checks.'
     elif outcomes - {None} == {'not-applicable'}:

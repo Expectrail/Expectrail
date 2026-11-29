@@ -698,6 +698,33 @@ class HTTPTest(unittest.TestCase):
         for row in (result, reopened):
             self.assertEqual(row['judgedBy'], 'The engine judged the public checks. Vision was not asked about them.')
 
+    def test_missing_findings_keep_the_verdict_without_crediting_vision(self):
+        from expectrail.cli import _sample_observer
+        from tests.test_two_observers import Game
+
+        (self.after / 'game/platformer/BUG').touch()
+        bank = _sample_observer()
+        self.engine = engines.GodotGate(replay=Game().replay, rule='both', visual=bank)
+        with mock.patch.object(bank, 'look', wraps=bank.look) as lookup:
+            job_id = self.create()
+            original = self.finished(job_id)
+        lookup.assert_not_called()
+        self.assertEqual(original['decision'], 'reject')
+        self.assertIn('Vision was not asked', original['judgedBy'])
+
+        findings = self.store.paths(job_id).output / 'findings.json'
+        findings.rename(findings.with_suffix('.archived'))
+        status, current, _ = self.http('GET', '/api/jobs/' + job_id)
+        self.assertEqual(status, 200)
+        self.server.app.owned.clear()
+        status, history, _ = self.http('GET', '/api/history')
+        self.assertEqual(status, 200)
+        reopened = next(row for row in history['jobs'] if row['id'] == job_id)
+        for row in (current, reopened):
+            self.assertEqual(row['decision'], 'reject')
+            self.assertEqual(row['judgedBy'], 'The saved findings are unavailable, so the app cannot tell '
+                             'which observers judged the public checks.')
+
     def test_reopened_sample_identifies_recorded_vision_only_when_replays_finished(self):
         from expectrail.cli import _sample_observer
         from tests.test_two_observers import Game
