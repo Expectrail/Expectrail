@@ -95,9 +95,40 @@ same id sits in the tree invites a later route or glob to pick the wrong one.
 
 In this order, after the cleanup above. Each writes an `approval` bound to that file's exact bytes.
 
-`--by` is stored verbatim and nothing validates it. Every approval in the repository today reads
-`Sean Keluo-Udeke`, so these commands use that string: a second approver identity would make the
-audit trail harder to read, in the one field of this repository that records a human decision (#749).
+`--by` is stored verbatim and nothing validates it beyond being a non-empty single line, so these
+commands fix the string rather than leave it to the keyboard. The repository holds 17 approval
+objects: 16 read `Sean Keluo-Udeke` and one, the contract example
+[`contracts/examples/test-spec.json`](../contracts/examples/test-spec.json), reads `sean`. Every
+approval on a real spec uses the one name, and these commands keep it that way: a second approver
+identity would make the audit trail harder to read, in the one field of this repository that records
+a human decision (#749).
+
+Counted with:
+
+```sh
+python3 - <<'EOF'
+import json, subprocess
+files = subprocess.run(["git", "grep", "-l", '"approval"', "--", "*.json"],
+                       capture_output=True, text=True).stdout.split()
+seen = {}
+for f in files:
+    try: a = json.load(open(f)).get("approval")
+    except Exception: continue
+    if isinstance(a, dict) and a.get("by"):
+        seen.setdefault(a["by"], []).append(f)
+for by, fs in sorted(seen.items(), key=lambda kv: -len(kv[1])):
+    print(f"{len(fs):3}  {by}")
+    if len(fs) <= 2:
+        for f in fs: print("     ", f)
+EOF
+```
+
+```
+ 16  Sean Keluo-Udeke
+  1  sean
+      contracts/examples/test-spec.json
+```
+
 
 ```sh
 python3 -m expectrail.spec_writer approve specs/drafts/727/player-reaches-opening-coin.json --by "Sean Keluo-Udeke"
