@@ -686,6 +686,28 @@ def rehearse_folder_pair(browser, fixture, native):
         expect(page.locator('#inspection-' + side)).to_contain_text('Project, routes and approved checks found.')
     fixture.assertEqual(submit_manual(page.locator('#verify').click), (str(unconfigured), str(unconfigured)))
     fixture.assertEqual(len(fixture.server.app.history()['jobs']), 5)
+
+    # The checkout can contain a nested game with no descriptor at the checkout root.
+    checkout = game.parent
+    page.locator('#game').fill(game.name)
+    page.locator('#routes').fill(game.name + '/inputs/*.json')
+    page.locator('#specs').fill(game.name + '/checks/nested')
+    with page.expect_response(lambda r: checked_pair(r, marker, checkout)):
+        after.fill(str(checkout))
+    verify_while_checking(game / '..', checkout)
+    expect(note).to_contain_text('same copy')
+    expect(note).to_contain_text('different Before checkout')
+    expect(note).to_contain_text('Check folders')
+    expect(before).to_be_focused()
+    fixture.assertEqual(len(fixture.server.app.history()['jobs']), 5)
+    page.get_by_role('button', name='Check folders').click()
+    for side in ('before', 'after'):
+        expect(page.locator('#inspection-' + side)).to_contain_text('Project, routes and approved checks found.')
+    fixture.assertEqual(submit_manual(page.locator('#verify').click), (str(checkout), str(checkout)))
+    fixture.assertEqual(len(fixture.server.app.history()['jobs']), 6)
+    with page.expect_response(lambda r: checked_pair(r, copy.parent, checkout)):
+        before.fill(str(copy.parent))
+    expect(note).to_be_empty()
     fixture.assertEqual(errors, [])
     print(f'Chromium {browser.version}: same-copy warning for recent folders and project.godot; '
           'distinct identical copies, layout warning, clearing and late replies checked. '

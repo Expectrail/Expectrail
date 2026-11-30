@@ -112,6 +112,12 @@ it checks whether After contains Before's starting scene at the expected locatio
 missing, `after.layoutMismatch` is `true` and `after.problem` names the scene. This warning
 belongs to the selected pair. A problem with one folder stays visible when the other path changes.
 
+When both paths are supplied, `sameCheckout` tells the page whether they resolve to the same
+existing directory. This also works when the game is nested below the checkout. For example,
+a pair of paths to the same outer checkout returns `"sameCheckout": true` even though each
+side's `folder` is `null` because the checkout root has no `project.godot`. In manual mode,
+use **Check folders** to confirm the relative game path before running a deliberate baseline.
+
 For a local Git checkout, `POST /api/projects/previous` takes only `after` and returns the
 corresponding folder in a temporary copy of the first parent of HEAD, plus the full commit ID.
 It reads local Git objects. Repositories containing symlinks or submodules cannot supply this

@@ -65,6 +65,23 @@ class ProjectPickerTest(unittest.TestCase):
             self.assertIn('entry.tscn', result['after']['problem'])
             worker.assert_not_called()
 
+    def test_pair_identifies_outer_checkouts_without_selecting_them_as_project_folders(self):
+        first = self.root / 'before-copy'
+        second = self.root / 'after-copy'
+        configured_project(first / 'Orbit')
+        configured_project(second / 'Orbit')
+        missing = self.root / 'missing-copy'
+        for left, right, same in ((first / 'Orbit' / '..', first, True),
+                                  (second, first, False), (missing, missing, False)):
+            with self.subTest(before=left, after=right):
+                status, pair, _ = self.http('POST', '/api/projects/check',
+                                            {'before': str(left), 'after': str(right)})
+                self.assertEqual(status, 200, pair)
+                self.assertIs(pair.get('sameCheckout'), same, pair)
+                for side in ('before', 'after'):
+                    self.assertIsNone(pair[side]['folder'])
+                    self.assertTrue(pair[side]['problem'])
+
     def test_implicit_sibling_cannot_escape_through_symlinks(self):
         after = configured_project(self.root / 'left' / 'game-after')
         unrelated = configured_project(self.root / 'other' / 'secret')

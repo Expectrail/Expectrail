@@ -320,11 +320,19 @@ function setFolderCheckAction(side, message) {
 function hasFolderPair() {
   return Boolean(el('before').value.trim() && el('after').value.trim());
 }
+function manualOuterPair() {
+  return el('manual').checked && sameCopyPair && !sameCopyPair.before.folder;
+}
 function showSameCopyNotice() {
   if(!sameCopyPair) return;
   const {before,after}=sameCopyPair;
   const notice=el('folder-pair-feedback');
-  notice.textContent='Before and After are the same copy. Select “Choose Before folder” to compare a different version.';
+  notice.textContent='Before and After are the same copy. ';
+  if(manualOuterPair()) {
+    notice.textContent+='Enter a different Before checkout to compare versions. Use Check folders to confirm the game path before verifying this copy as a baseline.';
+    return;
+  }
+  notice.textContent+='Select “Choose Before folder” to compare a different version.';
   if(el('manual').checked || (!before.problem && !after.problem)) {
     notice.textContent+=' You can still verify this copy as a baseline.';
   }
@@ -351,14 +359,13 @@ function checkFolderPair(delay) {
         el(side+'-problem').textContent=problem;
         setFolderCheckAction(side,problem ? '' : sideNames[side]+' folder selected.');
       }
-      const sameCopy=pair.before.folder && pair.before.folder===pair.after.folder;
       notice.textContent='';
-      if(sameCopy) {
+      if(pair.sameCheckout) {
         sameCopyPair=pair;
         showSameCopyNotice();
       }
       pendingFolderCheck=null;
-      return sameCopy?'same-copy':'checked';
+      return pair.sameCheckout?'same-copy':'checked';
     } catch(error) {
       if(revision===folderRevision) {
         notice.textContent='Could not check the selected folders. Choose Verify to retry. '+error.message;
@@ -592,7 +599,7 @@ el('verify').onclick=async()=>{
       if(result==='same-copy' || revision!==folderRevision){
         controls(false);
         el('progress').textContent='Nothing has started. Review the selected folders before continuing.';
-        el('choose-before').focus();
+        el(manualOuterPair() ? 'before' : 'choose-before').focus();
         return;
       }
     }
