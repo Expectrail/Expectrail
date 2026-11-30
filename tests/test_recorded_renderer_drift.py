@@ -219,6 +219,7 @@ class AppBrowserTest(unittest.TestCase):
         import shutil
         import threading
         from expectrail.orchestrator.store import JobStore
+        from tests.test_app_projects import configured_project
         try:
             from playwright.sync_api import sync_playwright, expect
         except ImportError:
@@ -228,6 +229,10 @@ class AppBrowserTest(unittest.TestCase):
             from tests.tool_requirements import require_tool
             require_tool('Playwright Chromium')
         with tempfile.TemporaryDirectory() as tmp:
+            # The folder check uses the real server before the stand-in renderer inspection.
+            before = str(configured_project(Path(tmp) / 'unchanged'))
+            after = str(configured_project(Path(tmp) / 'changed'))
+            another_after = str(configured_project(Path(tmp) / 'another-change'))
             server=app.create_server(JobStore(Path(tmp)/'jobs'))
             thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
             try:
@@ -253,14 +258,14 @@ class AppBrowserTest(unittest.TestCase):
                             else:request.abort()
                         page.route('**/*',route)
                         page.goto(base+'/?token='+server.token)
-                        page.locator('#before').fill('/unchanged');page.locator('#after').fill('/changed')
+                        page.locator('#before').fill(before);page.locator('#after').fill(after)
                         page.locator('#verify').click()
                         expect(page.locator('#verify')).to_have_text('Verify with this warning')
                         expect(page.locator('#rendering')).to_contain_text('20.1.2')
                         expect(page.locator('#rendering')).to_contain_text('19.1.7')
-                        self.assertFalse(jobs);self.assertEqual(inspections[-1]['folder'],'/unchanged')
+                        self.assertFalse(jobs);self.assertEqual(inspections[-1]['folder'],before)
                         self.assertTrue(page.evaluate('document.documentElement.scrollWidth <= innerWidth'))
-                        page.locator('#after').fill('/another-change')
+                        page.locator('#after').fill(another_after)
                         page.locator('#verify').click();expect(page.locator('#verify')).to_have_text('Verify with this warning')
                         self.assertFalse(jobs)
                         page.locator('#verify').click();expect(page.locator('#error')).to_have_text('Stand-in request 1: no game is run')
@@ -270,6 +275,8 @@ class AppBrowserTest(unittest.TestCase):
                         page.locator('#verify').click();expect(page.locator('#error')).to_have_text('Stand-in request 2: no game is run')
                         expect(page.locator('#rendering')).to_contain_text('Images and questions must still match exactly')
                         self.assertEqual(len(jobs),2);self.assertFalse(errors,errors)
+                        self.assertEqual([(job['before'], job['after']) for job in jobs],
+                                         [(before, another_after), (before, another_after)])
                         page.close()
                     browser.close()
             finally:

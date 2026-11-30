@@ -1,4 +1,5 @@
 """The local project picker uses the app's normal HTTP boundary."""
+import os
 from pathlib import Path
 import subprocess
 import unittest
@@ -64,6 +65,42 @@ class ProjectPickerTest(unittest.TestCase):
             self.assertIn('different layouts', result['after']['problem'])
             self.assertIn('entry.tscn', result['after']['problem'])
             worker.assert_not_called()
+
+    def test_pair_identifies_outer_checkouts_without_selecting_them_as_project_folders(self):
+        first = self.root / 'before-copy'
+        second = self.root / 'after-copy'
+        configured_project(first / 'Orbit')
+        configured_project(second / 'Orbit')
+        missing = self.root / 'missing-copy'
+        for left, right, same in ((first / 'Orbit' / '..', first, True),
+                                  (second, first, False), (missing, missing, False)):
+            with self.subTest(before=left, after=right):
+                status, pair, _ = self.http('POST', '/api/projects/check',
+                                            {'before': str(left), 'after': str(right)})
+                self.assertEqual(status, 200, pair)
+                self.assertIs(pair.get('sameCheckout'), same, pair)
+                for side in ('before', 'after'):
+                    self.assertIsNone(pair[side]['folder'])
+                    self.assertTrue(pair[side]['problem'])
+
+    def test_pair_distinguishes_unresolved_paths_from_existing_checkouts(self):
+        checkout = self.root / 'checkout'
+        game = configured_project(checkout / 'Orbit')
+        relative = os.path.relpath(game)
+        missing = self.root / 'missing'
+        cases = ((relative, game, False, True), (game, relative, True, False),
+                 (missing, missing, False, False), (checkout, checkout, True, True))
+        for left, right, before_resolved, after_resolved in cases:
+            with self.subTest(before=left, after=right):
+                code, pair, _ = self.http('POST', '/api/projects/check',
+                                          {'before': str(left), 'after': str(right)})
+                self.assertEqual(code, 200, pair)
+                self.assertIs(pair['before'].get('checkoutResolved'), before_resolved)
+                self.assertIs(pair['after'].get('checkoutResolved'), after_resolved)
+                if left == relative:
+                    self.assertIn('full path', pair['before']['problem'])
+                if right == relative:
+                    self.assertIn('full path', pair['after']['problem'])
 
     def test_implicit_sibling_cannot_escape_through_symlinks(self):
         after = configured_project(self.root / 'left' / 'game-after')
