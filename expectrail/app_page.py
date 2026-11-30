@@ -50,7 +50,8 @@ The config names the routes and checks. A draft config cannot give an accept.
 The kinematic-character example uses the same config path as your project.</p>
 <details id="paths"><summary>Older projects without a config</summary>
 <label><input type="checkbox" id="manual"> Enter paths manually</label>
-<p>For an existing checkout with routes and checks, enter folder paths for Before and After. The paths below are relative to each folder.</p>
+<p>For Before and After, enter a full folder path or the full path to <code>project.godot</code>.
+The game, routes and checks are relative to the folder you entered or the folder containing the selected file.</p>
 <label for="game">Game folder</label><input id="game" value="." spellcheck="false">
 <label for="routes">Route files (patterns separated by spaces or commas)</label><input id="routes" value="routes/*.json" spellcheck="false">
 <label for="specs">Checks folder</label><input id="specs" value="specs" spellcheck="false"></details>
