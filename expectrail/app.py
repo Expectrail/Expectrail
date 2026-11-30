@@ -408,8 +408,8 @@ class App:
             raise ValueError('Supply the Before or After project path.')
         result = {'beforeSuggestion': None, 'hasGitCheckout': False}
         fields = {side: checked_field(body, side) for side in ('before', 'after') if side in body}
-        for side, (checked, _, _) in fields.items():
-            result[side] = checked
+        for side, (checked, _, checkout) in fields.items():
+            result[side] = {**checked, 'checkoutResolved': checkout is not None}
         if 'before' in fields and 'after' in fields:
             _, _, before_checkout = fields['before']
             _, _, after_checkout = fields['after']

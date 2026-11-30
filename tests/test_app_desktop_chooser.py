@@ -2,6 +2,7 @@
 from html.parser import HTMLParser
 import importlib.util
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -708,6 +709,36 @@ def rehearse_folder_pair(browser, fixture, native):
     with page.expect_response(lambda r: checked_pair(r, copy.parent, checkout)):
         before.fill(str(copy.parent))
     expect(note).to_be_empty()
+
+    # A relative path can name the same checkout from the server's working directory.
+    previous_requests = list(preflight)
+    verify_while_checking(os.path.relpath(checkout), checkout)
+    expect(page.locator('#error')).to_contain_text('Before:')
+    expect(page.locator('#error')).to_contain_text('full path')
+    expect(before).to_be_focused()
+    fixture.assertEqual(preflight, previous_requests)
+    fixture.assertEqual(len(fixture.server.app.history()['jobs']), 6)
+
+    with page.expect_response(lambda r: checked_pair(r, checkout, checkout)):
+        before.fill(str(checkout))
+    expect(note).to_contain_text('same copy')
+    manual.uncheck()
+    with page.expect_response(lambda r: checked_pair(r, game, checkout)):
+        before.fill(str(game))
+    relative_game = os.path.relpath(game)
+    with page.expect_response(lambda r: checked_pair(r, game, relative_game)):
+        after.fill(relative_game)
+    expect(page.locator('#after-problem')).to_contain_text('full path')
+    page.locator('#verify').click()
+    expect(page.locator('#error')).to_contain_text('After:')
+    expect(page.locator('#error')).to_contain_text('full path')
+    expect(after).to_be_focused()
+    fixture.assertEqual(preflight, previous_requests)
+    fixture.assertEqual(len(fixture.server.app.history()['jobs']), 6)
+
+    with page.expect_response(lambda r: checked_pair(r, game, game)):
+        after.fill(str(game))
+    expect(note).to_contain_text('same copy')
     fixture.assertEqual(errors, [])
     print(f'Chromium {browser.version}: same-copy warning for recent folders and project.godot; '
           'distinct identical copies, layout warning, clearing and late replies checked. '

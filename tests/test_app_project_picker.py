@@ -1,4 +1,5 @@
 """The local project picker uses the app's normal HTTP boundary."""
+import os
 from pathlib import Path
 import subprocess
 import unittest
@@ -81,6 +82,25 @@ class ProjectPickerTest(unittest.TestCase):
                 for side in ('before', 'after'):
                     self.assertIsNone(pair[side]['folder'])
                     self.assertTrue(pair[side]['problem'])
+
+    def test_pair_distinguishes_unresolved_paths_from_existing_checkouts(self):
+        checkout = self.root / 'checkout'
+        game = configured_project(checkout / 'Orbit')
+        relative = os.path.relpath(game)
+        missing = self.root / 'missing'
+        cases = ((relative, game, False, True), (game, relative, True, False),
+                 (missing, missing, False, False), (checkout, checkout, True, True))
+        for left, right, before_resolved, after_resolved in cases:
+            with self.subTest(before=left, after=right):
+                code, pair, _ = self.http('POST', '/api/projects/check',
+                                          {'before': str(left), 'after': str(right)})
+                self.assertEqual(code, 200, pair)
+                self.assertIs(pair['before'].get('checkoutResolved'), before_resolved)
+                self.assertIs(pair['after'].get('checkoutResolved'), after_resolved)
+                if left == relative:
+                    self.assertIn('full path', pair['before']['problem'])
+                if right == relative:
+                    self.assertIn('full path', pair['after']['problem'])
 
     def test_implicit_sibling_cannot_escape_through_symlinks(self):
         after = configured_project(self.root / 'left' / 'game-after')

@@ -360,6 +360,12 @@ function checkFolderPair(delay) {
         setFolderCheckAction(side,problem ? '' : sideNames[side]+' folder selected.');
       }
       notice.textContent='';
+      const unresolved=Object.keys(sideNames).find(side=>pair[side].checkoutResolved===false);
+      if(unresolved) {
+        // Verify can recheck this selection if a missing checkout becomes available.
+        request=null;
+        return {side:unresolved,problem:pair[unresolved].problem};
+      }
       if(pair.sameCheckout) {
         sameCopyPair=pair;
         showSameCopyNotice();
@@ -600,6 +606,11 @@ el('verify').onclick=async()=>{
         controls(false);
         el('progress').textContent='Nothing has started. Review the selected folders before continuing.';
         el(manualOuterPair() ? 'before' : 'choose-before').focus();
+        return;
+      }
+      if(result?.side){
+        problem(new Error(sideNames[result.side]+': '+result.problem));
+        el(result.side).focus();
         return;
       }
     }

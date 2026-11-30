@@ -106,7 +106,13 @@ or `null` on Cancel. A graphical desktop and Python Tk are required for the dial
 newest first. These paths stay in the local app's job store.
 
 `POST /api/projects/check` takes an absolute `before` or `after` path, or both. Each supplied field
-gets its own folder and problem. With After alone the app can suggest a sibling named
+gets its own folder, problem and `checkoutResolved` flag. For example, a Before value of
+`.` returns `"checkoutResolved": false` and a request to enter the full path. Verify focuses
+the unresolved field before it can submit a job. Enter the full checkout path, or retry
+Verify if a missing directory has become available. An existing outer checkout with a
+nested game returns `"checkoutResolved": true` even when its root has no `project.godot`.
+
+With After alone the app can suggest a sibling named
 `<game>-before` or the same project inside another registered Git worktree. With both folders
 it checks whether After contains Before's starting scene at the expected location. If that scene is
 missing, `after.layoutMismatch` is `true` and `after.problem` names the scene. This warning
