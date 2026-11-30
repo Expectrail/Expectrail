@@ -510,6 +510,22 @@ for(const id of ['manual','game','routes','specs','isolated']) {
     for(const side of Object.keys(sideNames)) el('inspection-'+side).replaceChildren();
   });
 }
+function checkManualProjectFiles(body) {
+  const files={};
+  if(!body.projectConfig) {
+    for(const side of Object.keys(sideNames)) {
+      if(/(?:^|[/\\])project\.godot[/\\]*$/.test(body[side].trim())) files[side]=body[side];
+    }
+  }
+  if(Object.keys(files).length) return api('/api/projects/check',files);
+  return {};
+}
+function checkoutFolder(body, side, files) {
+  const file=files[side];
+  if(!file) return body[side];
+  if(!file.folder) throw new Error(sideNames[side]+': '+file.problem);
+  return file.folder;
+}
 el('inspect').onclick=async()=>{
   el('error').hidden=true; controls(true);
   try {const body=values();
@@ -519,11 +535,13 @@ el('inspect').onclick=async()=>{
       el('inspection-'+side).replaceChildren(panels[side]);
       el(side).disabled=false;
     }
+    const files=await checkManualProjectFiles(body);
     for(const [side,panel] of Object.entries(panels)){
       if(!panel.isConnected) continue;
-      const request={...body,side,folder:body[side]};
+      const request={...body,side};
       const heading=textElement('h3',side==='before'?'Before (checks used for this run)':'After');
       try {
+        request.folder=checkoutFolder(body,side,files);
         const data=await api('/api/inspect',request);
         const lines=[data.godot?'Godot project found.':'No Godot project found.',
           `${data.routes} usable routes; ${data.checks} approved checks; ${data.drafts} draft checks.`,
@@ -539,7 +557,7 @@ el('inspect').onclick=async()=>{
       }
     }
     if(blocked.some(panel=>panel.isConnected)) problem(new Error('Review the folder details above before verifying.'));
-  } finally{controls(false);}
+  } catch(error){problem(error);} finally{controls(false);}
 };
 el('verify').onclick=async()=>{
   if(job){controls(true);el('verify').textContent='Verify';await poll();return;}
@@ -590,6 +608,9 @@ el('verify').onclick=async()=>{
         rendererAcknowledged=signature;controls(false);el('verify').textContent='Verify with this warning';
         el('progress').textContent='Nothing has started. Read the rendering warning above before continuing.';return;
       }
+    } else {
+      const files=await checkManualProjectFiles(body);
+      for(const side of Object.keys(sideNames)) body[side]=checkoutFolder(body,side,files);
     }
     rendererAcknowledged=null;el('verify').textContent='Verify';
     el('progress').textContent='Creating the job and recording its inputs…';

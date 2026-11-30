@@ -534,8 +534,9 @@ class App:
         for side in ('base', 'head'):
             root = Path(doc[side]['checkout'])
             if not root.is_dir() or not get('godot').is_project(root / doc['project']['game']):
-                raise ValueError(f'Choose an existing Godot project for {"Before" if side == "base" else "After"}. '
-                                 'Use Check folders for help. Nothing was run.')
+                label = 'Before' if side == 'base' else 'After'
+                raise InvalidProjectPath(f'Choose an existing Godot project for {label}. '
+                                         'Use Check folders for help. Nothing was run.')
         with self.lock:
             if self.closing:
                 raise ValueError('The app is stopping. Nothing was run.')

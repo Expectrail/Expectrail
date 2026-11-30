@@ -674,6 +674,18 @@ def rehearse_folder_pair(browser, fixture, native):
     fixture.assertEqual(submit_manual(lambda: verify_while_checking(copy, unconfigured)), (str(copy), str(unconfigured)))
     expect(note).to_be_empty()
     fixture.assertEqual(len(fixture.server.app.history()['jobs']), 4)
+
+    marker = unconfigured / 'project.godot'
+    with page.expect_response(lambda r: checked_pair(r, copy, marker)):
+        after.fill(str(marker))
+    with page.expect_response(lambda r: checked_pair(r, marker, marker)):
+        before.fill(str(marker))
+    expect(note).to_contain_text('verify this copy as a baseline')
+    page.get_by_role('button', name='Check folders').click()
+    for side in ('before', 'after'):
+        expect(page.locator('#inspection-' + side)).to_contain_text('Project, routes and approved checks found.')
+    fixture.assertEqual(submit_manual(page.locator('#verify').click), (str(unconfigured), str(unconfigured)))
+    fixture.assertEqual(len(fixture.server.app.history()['jobs']), 5)
     fixture.assertEqual(errors, [])
     print(f'Chromium {browser.version}: same-copy warning for recent folders and project.godot; '
           'distinct identical copies, layout warning, clearing and late replies checked. '
