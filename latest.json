@@ -2,8 +2,8 @@
  "format": "expectrail.run-it-latest/v1",
  "samples": {
   "clean": {
-   "finishedAt": "2026-12-02T06:54:27Z",
-   "requestId": "c3e5a939-0cfa-4338-932d-96dfe5a484af"
+   "finishedAt": "2026-12-08T21:21:53Z",
+   "requestId": "0c0567d7-60f6-4bb7-baac-4e26bf567463"
   },
   "fall-through-bug": {
    "finishedAt": "2026-12-06T17:52:21Z",
