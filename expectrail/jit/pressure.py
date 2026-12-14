@@ -30,7 +30,7 @@ from expectrail.jit import bench
 from expectrail.trace.normalize import from_run_dir
 
 REPO=Path(__file__).resolve().parents[2]
-MODEL='gpt-6.1-sol'
+MODEL='gpt-6.2-sol'
 API_CAP='6.00'
 
 
@@ -372,7 +372,7 @@ def main(argv=None):
         print(f'PLAN ONLY: {args.kind}; no call, no replay. Public registry: 24 exact undos + 4 known correct patches; adversary: air-jump, one llm-patch invocation.')
         print('API ceiling: $6.00 adversary, $0.00 correct pressure; vision $0, generation $0 (frozen authenticated checks required).')
         print('Pixel checks: correct pressure replays visual-sensor checks with frames given --sensor-bank (no model, $0); SAM checks and the adversary stop.')
-        print('Provider/model: openai/gpt-6.1-sol, output 4096; cap held by existing fixer admission/month ledger. No live run performed.')
+        print('Provider/model: openai/gpt-6.2-sol, output 4096; cap held by existing fixer admission/month ledger. No live run performed.')
         return 0
     if subprocess.check_output(['git','rev-parse','HEAD'],cwd=REPO)!=subprocess.check_output(['git','rev-parse','origin/main'],cwd=REPO):
         parser.error('main-only: HEAD must be the freshly fetched origin/main')
@@ -394,7 +394,7 @@ def main(argv=None):
             if not cap.is_finite() or not aggregate.is_finite() or not 0<cap<=6 or not 0<aggregate<=6:raise InvalidOperation
         except InvalidOperation:parser.error('adversary caps must be set and at most $6 before any send')
         if os.environ.get('EXPECTRAIL_FIXER_PROVIDER')!='openai' or os.environ.get('EXPECTRAIL_FIXER_MODEL')!=MODEL:
-            parser.error('use the recorded openai/gpt-6.1-sol tariff; no fallback')
+            parser.error('use the recorded openai/gpt-6.2-sol tariff; no fallback')
         os.environ['EXPECTRAIL_FIXER_OUTPUT_TOKENS']='4096'
     result=execute(args.kind,args.bundles,args.contexts,args.trust_store,args.out,replay_cap=args.max_replays,observer=observer)
     print(result['status']);return 0 if result['status']=='complete' else 2

@@ -323,7 +323,7 @@ def build_http_payload(
     }
     if truncate_prompt_tokens is not None:
         payload["truncate_prompt_tokens"] = truncate_prompt_tokens
-    if config.provider == "openai" and config.model == "gpt-6.1-sol":
+    if config.provider == "openai" and config.model == "gpt-6.2-sol":
         payload["max_completion_tokens"] = payload.pop("max_tokens")
         payload["service_tier"] = "default"
     elif temperature is not None:

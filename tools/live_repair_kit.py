@@ -15,7 +15,7 @@ from decimal import Decimal, InvalidOperation
 from expectrail import resources, spend
 from expectrail.orchestrator import playtest
 
-MODEL='gpt-6.1-sol'
+MODEL='gpt-6.2-sol'
 ROOT=resources.ROOT
 
 

@@ -126,7 +126,7 @@ def _start_controlled(path, doc, config):
         capability = spend.read_provider_capability(resources.ROOT / 'contracts/examples/provider-capabilities' / (config.provider+'.json'))
         price = next(p for p in capability.get('tokenPrices',[]) if p['model']==config.model)
         # A byte bound is supported only for this byte-BPE text model/protocol.
-        if (config.provider,config.protocol) != ('openai','openai') or config.model not in ('gpt-4o','gpt-6.1-sol'):
+        if (config.provider,config.protocol) != ('openai','openai') or config.model not in ('gpt-4o','gpt-6.2-sol'):
             raise ValueError('unsupported input-token bound')
         if config.api_base != 'https://api.openai.com/v1':
             raise ValueError('unpriced endpoint')
@@ -245,7 +245,7 @@ def ensure_available(config, price, path, doc):
     import urllib.error
     from urllib.parse import quote
     from datetime import date
-    if config.model == 'gpt-6.1-sol' and (not price.get('validUntil') or date.today() > date.fromisoformat(price['validUntil'])):
+    if config.model == 'gpt-6.2-sol' and (not price.get('validUntil') or date.today() > date.fromisoformat(price['validUntil'])):
         stop('fixer-model-unavailable','reviewed model/price record expired; no fallback',path,doc)
     if price.get('status') != 'active':
         stop('fixer-model-unavailable','the recorded model is not active; no fallback',path,doc)

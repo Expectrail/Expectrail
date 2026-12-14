@@ -1,7 +1,7 @@
 # Sean: one live public fall-through repair
 
 **Not run live.** Scope: one handwritten report, one seeded public bug, one model
-(OpenAI `gpt-6.1-sol`). This is not a repair rate or a deployment approval.
+(OpenAI `gpt-6.2-sol`). This is not a repair rate or a deployment approval.
 
 **Before dispatch:** review/install the [proposed workflow](../proposals/531-live-repair-workflow.md)
 on main after the reviewed code lands. Provision its dedicated Linux runner with
@@ -16,7 +16,7 @@ across runs; do not reset them or use an evictable cache. No account/key/setting
 were created by this work.
 
 **Check the model and quote first:** the [price evidence](price-provenance.txt)
-was checked on November 24, 2026. It is valid through December 11, 2026.
+was checked on December 14, 2026. It is valid through January 15, 2027.
 Refresh the review against the public sources before using the kit after that. The default dollar-cap envelope is **$10**:
 `1 × $6 fixer + (1 intake + 1 candidate) × $2 SAM`. Other role caps are zero;
 completion is capped at 4,096 tokens, including reasoning. SAM is $0.0025/image.

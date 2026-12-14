@@ -14,7 +14,7 @@ backend in trusted code. Report text cannot choose them or weaken policy. Muse
 and BYO agent CLIs remain refused. The historical GPT-4o policy is now marked
 deprecated and refused before networking; no silent fallback exists.
 
-The OpenAI capability record now lists `gpt-6.1-sol`, its current public prices,
+The OpenAI capability record now lists `gpt-6.2-sol`, its current public prices,
 review date/status/expiry, output-limit field and context ceiling. Standard
 $2/$10 per million is a base price, not the whole conservative reservation rule.
 The model page documents long-context 2x input/1.5x output, 1.25x cache writes and
