@@ -1355,9 +1355,9 @@ certificate, trusted context, route digest or calibrated oracle blocks before a 
 Recommended adversary caps: invocation $6, aggregate fixer $6; the existing locked model-month
 ledger is mandatory and retains reservations. The hard sender is the existing controlled
 `llm-patch` sender and admission code; Muse and other agent CLIs are still refused. Named model:
-OpenAI `gpt-6.2-sol`, 4,096 output tokens. Source:
-`contracts/examples/provider-capabilities/openai.json`, read 2026-12-14, active through
-2027-01-15. Recorded standard prices are $2/$10 per million; enforced conservative prices are
+OpenAI `gpt-6.1-sol`, 4,096 output tokens. Source:
+`contracts/examples/provider-capabilities/openai.json`, read 2026-11-16, active through
+2026-11-23. Recorded standard prices are $2/$10 per million; enforced conservative prices are
 $5.50/$16.50 per million, covering the listed multipliers. Reserving the full 1,050,000-token
 context plus output gives **$5.842584 maximum per request**. Two such requests cannot fit $6, so
 a retry is denied before forwarding. $6 is held against the invocation/role/month caps with no

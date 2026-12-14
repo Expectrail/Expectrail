@@ -55,6 +55,24 @@ With `TZ=UTC`:
   from January 16. The control moved with the rename rather than being disabled by it.
 - The full suite was not run here; the merge guard runs it on the merged result.
 
+## Why the ledger and the JiT note still name the old model
+
+The first version of this change also renamed the model in `docs/capabilities.md`,
+`docs/capabilities.json` and `docs/jit.md`. Those three files total 282,629 bytes, and
+`tests.test_evidence_storage.RepositoryEvidenceTest.test_pr_docs_evidence_stays_within_reviewed_budget`
+charges a pull request for the whole size of every non-manifest docs file it touches. With them the
+charge was 306,769 bytes against a limit of 262,144, so CI failed on `a78a1522`.
+
+`docs/evidence-storage.md` is explicit that a pull request cannot exempt its own payload, so the
+answer is to carry fewer bytes rather than to touch the guard. Those three files are reverted here
+and their prose still reads `gpt-6.1-sol`, which is now inaccurate but describes rather than
+controls anything. They can land in follow-up changes that stay under the limit:
+`docs/capabilities.md` with `docs/capabilities.json` is 161,854 bytes, and `docs/jit.md` alone is
+120,775.
+
+This change now charges 24,140 bytes, confirmed with
+`python3 tools/evidence_storage.py budget --base 8860a6a` returning no errors.
+
 ## Not done
 
 The expiry check is still keyed on a single model name (`fixer_budget.py` line 248). That is the
@@ -73,6 +91,6 @@ benchmark's historical run and not the fixer.
 ## Files
 
 `contracts/examples/provider-capabilities/openai.json`, `docs/live-repair/price-provenance.txt`,
-`docs/live-repair/RUN-SHEET.md`, `docs/live-repair.md`, `docs/jit.md`, `docs/capabilities.md`,
-`docs/capabilities.json`, `expectrail/fixer_budget.py`, `expectrail/providers.py`,
-`expectrail/jit/pressure.py`, `tools/live_repair_kit.py`, `tests/test_spend.py`.
+`docs/live-repair/RUN-SHEET.md`, `docs/live-repair.md`, `expectrail/fixer_budget.py`,
+`expectrail/providers.py`, `expectrail/jit/pressure.py`, `tools/live_repair_kit.py`,
+`tests/test_spend.py`.
