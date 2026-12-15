@@ -13,6 +13,8 @@ In a repository checkout, use `python3 -m expectrail.app` instead. Python 3.12 o
 required. Open the full address it prints. Keep that process running while using the page.
 The address is on `127.0.0.1`, with a free port and a new token each time. Do not share it.
 The app serves its own page without downloading scripts, styles or fonts.
+The steps below use project configs by default. If you already have routes and approved checks,
+you can enter their paths yourself in step 3.
 
 1. Select **Choose Before folder** and pick the copy from before your change. Select
    **Choose After folder** and pick the changed copy. In each dialog, choose the folder
@@ -67,9 +69,21 @@ The app serves its own page without downloading scripts, styles or fonts.
    folder, an existing setup file or an unsupported route stops the save. The app gives
    the reason and the **Check folders** action lets you start a new review.
 
-   **Older projects without a config** uses folder paths for Before and After, with explicit
-   game, route and check paths relative to each folder.
-4. Select **Verify**. The app and `expectrail verify --project AFTER --base BEFORE` prepare
+   To use existing routes and approved checks without a project config, open **Older projects
+   without a config** and select **Enter paths manually**. For each version, enter the full
+   path to a checkout folder or to `project.godot`. Selecting the file uses its containing
+   folder as the checkout. Use `.` for **Game folder** when the game is at the checkout root,
+   or enter its relative path when it is nested. Enter route patterns and the checks folder
+   relative to the checkout. Verification uses Before’s routes and approved checks for both versions.
+4. If the fields say **Before and After are the same copy**, both paths point to one folder.
+   Choosing a folder on one side and its `project.godot` file on the other also counts as the
+   same copy. To compare two versions, select **Choose Before folder** and pick the earlier
+   copy. To run a baseline on the same copy, keep both paths and select **Verify** when the
+   message offers a baseline. If you clicked **Verify** before the same-copy warning appeared,
+   the app waits for your choice before starting a job.
+
+   With two different folders ready, select **Verify**. The app and
+   `expectrail verify --project AFTER --base BEFORE` prepare
    the same kind of request and use the same worker. The job snapshots both games and the
    selected policy bytes outside your source folders. The page shows phases; **Cancel** asks
    the orchestrator to stop the job and its processes. [Offline parity tests](../tests/test_app_projects.py).
@@ -92,9 +106,23 @@ or `null` on Cancel. A graphical desktop and Python Tk are required for the dial
 newest first. These paths stay in the local app's job store.
 
 `POST /api/projects/check` takes an absolute `before` or `after` path, or both. Each supplied field
-gets its own folder and problem. With After alone the app can suggest a sibling named
+gets its own folder, problem and `checkoutResolved` flag. For example, a Before value of
+`.` returns `"checkoutResolved": false` and a request to enter the full path. Verify focuses
+the unresolved field before it can submit a job. Enter the full checkout path, or retry
+Verify if a missing directory has become available. An existing outer checkout with a
+nested game returns `"checkoutResolved": true` even when its root has no `project.godot`.
+
+With After alone the app can suggest a sibling named
 `<game>-before` or the same project inside another registered Git worktree. With both folders
-it checks whether After contains Before's starting scene at the expected location.
+it checks whether After contains Before's starting scene at the expected location. If that scene is
+missing, `after.layoutMismatch` is `true` and `after.problem` names the scene. This warning
+belongs to the selected pair. A problem with one folder stays visible when the other path changes.
+
+When both paths are supplied, `sameCheckout` tells the page whether they resolve to the same
+existing directory. This also works when the game is nested below the checkout. For example,
+a pair of paths to the same outer checkout returns `"sameCheckout": true` even though each
+side's `folder` is `null` because the checkout root has no `project.godot`. In manual mode,
+use **Check folders** to confirm the relative game path before running a deliberate baseline.
 
 For a local Git checkout, `POST /api/projects/previous` takes only `after` and returns the
 corresponding folder in a temporary copy of the first parent of HEAD, plus the full commit ID.

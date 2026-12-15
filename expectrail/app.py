@@ -145,12 +145,20 @@ def godot_folder(folder):
     return not marker.is_symlink() and marker.is_file()
 
 
-def picker_path(body, side):
+def picker_selection(body, side):
+    """Resolve the checkout even when the Godot game is nested inside it."""
     if not Path(field(body, side)).expanduser().is_absolute():
         raise InvalidProjectPath('Choose a project folder or enter its full path.')
     folder = project_folder(body, side).resolve()
     if not godot_folder(folder):
-        raise InvalidProjectPath('This folder has no project.godot file of its own. Choose the folder containing it.')
+        return folder, 'This folder has no project.godot file of its own. Choose the folder containing it.'
+    return folder, None
+
+
+def picker_path(body, side):
+    folder, problem = picker_selection(body, side)
+    if problem:
+        raise InvalidProjectPath(problem)
     return folder
 
 
@@ -210,11 +218,13 @@ def before_suggestion(after, layout):
 
 def checked_field(body, side):
     try:
-        folder = picker_path(body, side)
+        folder, problem = picker_selection(body, side)
     except (ValueError, OSError, RuntimeError) as exc:
-        return {'folder': None, 'problem': str(exc)}, None
+        return {'folder': None, 'problem': str(exc)}, None, None
+    if problem:
+        problem += ' For a nested game, enter its relative path in Game folder under Older projects without a config.'
+        return {'folder': None, 'problem': problem}, None, folder
     config = None
-    problem = None
     try:
         config = project_job.read_config(folder)
         if config['adapter'] != 'godot':
@@ -225,7 +235,7 @@ def checked_field(body, side):
             problem = ' '.join(project_job.unready(folder)) or None
     except (ValueError, OSError) as exc:
         problem = str(exc)
-    return {'folder': str(folder), 'problem': problem}, config
+    return {'folder': str(folder), 'problem': problem}, config, folder
 
 
 def saved_route_guidance(root, saved, info):
@@ -398,8 +408,12 @@ class App:
             raise ValueError('Supply the Before or After project path.')
         result = {'beforeSuggestion': None, 'hasGitCheckout': False}
         fields = {side: checked_field(body, side) for side in ('before', 'after') if side in body}
-        for side, (checked, _) in fields.items():
-            result[side] = checked
+        for side, (checked, _, checkout) in fields.items():
+            result[side] = {**checked, 'checkoutResolved': checkout is not None}
+        if 'before' in fields and 'after' in fields:
+            _, _, before_checkout = fields['before']
+            _, _, after_checkout = fields['after']
+            result['sameCheckout'] = before_checkout is not None and before_checkout == after_checkout
         if result.get('after', {}).get('folder'):
             after = Path(result['after']['folder'])
             if 'before' not in fields:
@@ -407,11 +421,12 @@ class App:
                 result['beforeSuggestion'] = before_suggestion(after, layout)
                 result['hasGitCheckout'] = layout is not None and shutil.which('git') is not None
             else:
-                _, config = fields['before']
+                _, config, _ = fields['before']
                 if config and not result['after']['problem']:
                     scene = config['entryScene'].removeprefix('res://')
                     scene_path = after / scene
                     if not scene_path.resolve().is_relative_to(after) or not scene_path.is_file():
+                        result['after']['layoutMismatch'] = True
                         result['after']['problem'] = (f'The versions have different layouts. After is missing {scene} '
                                                       'at the location used by Before.')
         return result
@@ -533,8 +548,9 @@ class App:
         for side in ('base', 'head'):
             root = Path(doc[side]['checkout'])
             if not root.is_dir() or not get('godot').is_project(root / doc['project']['game']):
-                raise ValueError(f'Choose an existing Godot project for {"Before" if side == "base" else "After"}. '
-                                 'Use Check folders for help. Nothing was run.')
+                label = 'Before' if side == 'base' else 'After'
+                raise InvalidProjectPath(f'Choose an existing Godot project for {label}. '
+                                         'Use Check folders for help. Nothing was run.')
         with self.lock:
             if self.closing:
                 raise ValueError('The app is stopping. Nothing was run.')

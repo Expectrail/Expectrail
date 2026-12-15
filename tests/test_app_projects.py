@@ -47,6 +47,23 @@ class ConfiguredAppTest(unittest.TestCase):
         game=Game();self.engine=engines.GodotGate(replay=game.replay,visual=game.observer())
         return {'before':str(before),'after':str(after),'projectConfig':True}
 
+    def test_manual_invalid_game_reports_no_job_for_either_version(self):
+        ready = configured_project(self.root / 'ready')
+        empty = self.root / 'empty'
+        empty.mkdir()
+        body = {'projectConfig': False, 'game': '.', 'routes': 'inputs/*.json', 'specs': 'checks/nested'}
+        with mock.patch.object(self.server.app, 'start') as start:
+            for side in ('before', 'after'):
+                with self.subTest(side=side):
+                    pair = {'before': str(ready), 'after': str(ready)}
+                    pair[side] = str(empty)
+                    code, error, _ = self.http('POST', '/api/jobs', body | pair)
+                    self.assertEqual(code, 400, error)
+                    self.assertIn(f'Choose an existing Godot project for {side.title()}', error['detail'])
+                    self.assertIs(error.get('jobStarted'), False)
+                    self.assertEqual(self.server.app.history()['jobs'], [])
+        start.assert_not_called()
+
     def test_second_project_lists_its_configured_policy_and_app_cli_have_same_inputs_and_accept(self):
         body=self.pair()
         code,info,_=self.http('POST','/api/inspect',body|{'folder':body['before']})
