@@ -1,3 +1,36 @@
+Review of December 14, 2026, valid through January 15, 2027
+
+Model migration: gpt-6.1-sol to gpt-6.2-sol. The November 24 record expired on December 11 and
+turned main red on December 12. On re-review, gpt-6.1-sol is no longer listed on the public
+Standard pricing table, so its price can no longer be sourced from public documentation; it is not
+listed as deprecated in the visible part of the deprecations table either. gpt-6.2-sol is named
+throughout that table as the recommended replacement and its model page carries a "Latest" label and
+no deprecated label. The window was not extended on the old model, because recording a price for a
+model the pricing page no longer lists would be the silent substitution this record exists to prevent.
+
+The gpt-6.2-sol model page lists a 1,050,000-token context window, 922,000 maximum input tokens and
+128,000 maximum output tokens. Standard prices per million: input $2.00, cached input $0.10, cache
+writes $2.50 for 30 minutes of retention, output $10.00. API prompts over 272K input tokens price
+input and cache rates at 2x and output at 1.5x, applied to the full request. Batch is 50% of
+Standard, fast mode 2x, ultrafast 3x through February 28, 2027 and 6x from March 1, 2027.
+https://developers.openai.com/api/docs/models/gpt-6.2-sol
+https://developers.openai.com/api/docs/pricing
+https://developers.openai.com/api/docs/deprecations
+
+The pricing page states that regional processing for data residency adds 10% for models released on
+or after March 5, 2026, and that FedRAMP adds 10%. The model page does not restate the regional
+premium; the pricing page is taken as the source for it.
+
+The upper rates per million are therefore unchanged from the November 24 review: $2 x 2 x 1.25 x 1.1
+= $5.50 for input and $10 x 1.5 x 1.1 = $16.50 for output. The context ceiling is kept at 1,050,000
+rather than lowered to the stated 922,000 maximum input, because a higher ceiling reserves more and
+reserving more is the safe direction. Reserving 1,050,000 input tokens and 4,096 output tokens gives
+$5.842584, identical to the previous record. This review used public documentation only. Account
+availability and billed cost require separate evidence.
+
+Reviewed by the architect session, not by Sean Keluo-Udeke. The record is a spend control: it is
+labelled needs-sean and merges only by his own merge with bypass.
+
 Review of November 24, 2026, valid through December 11, 2026
 
 The public Standard pricing table lists the following USD prices per million tokens for gpt-6.1-sol.
